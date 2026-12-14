@@ -1,0 +1,380 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Antigravity Thoughts</title>
+  <link rel="stylesheet" href="styles.css" />
+  <style id="customCssTag"></style>
+</head>
+<body>
+  <!-- Invisible 8-direction native resize handles -->
+  <div class="resize-edge edge-top" data-edge="top"></div>
+  <div class="resize-edge edge-bottom" data-edge="bottom"></div>
+  <div class="resize-edge edge-left" data-edge="left"></div>
+  <div class="resize-edge edge-right" data-edge="right"></div>
+  <div class="resize-edge edge-tl" data-edge="top-left"></div>
+  <div class="resize-edge edge-tr" data-edge="top-right"></div>
+  <div class="resize-edge edge-bl" data-edge="bottom-left"></div>
+  <div class="resize-edge edge-br" data-edge="bottom-right"></div>
+
+  <div class="app-shell">
+    <!-- Custom Titlebar (hidden in Pure Window Mode) -->
+    <header class="titlebar" id="titlebar">
+      <div class="titlebar-left drag-handle" id="titleDrag">
+        <div class="brand-mark" aria-hidden="true">
+          <svg viewBox="0 0 24 24" fill="none">
+            <path d="M12 2L14.9 8.6L21.5 11.5L14.9 14.4L12 21L9.1 14.4L2.5 11.5L9.1 8.6L12 2Z" fill="currentColor"/>
+          </svg>
+        </div>
+        <span class="app-title">Thoughts</span>
+        <div class="live-pill" id="livePill">
+          <span class="live-dot" id="liveDot"></span>
+          <span id="liveText" data-i18n="searching">Поиск...</span>
+        </div>
+      </div>
+
+      <div class="titlebar-actions">
+        <button class="icon-pill" id="btnPin" data-i18n-title="pinTitle">
+          <svg viewBox="0 0 16 16" fill="none"><path d="M9.8 2.2L13.8 6.2L12.4 7.6L11.4 7.1L8.5 10L9 11.8L7.9 12.9L5.4 10.4L2.5 13.3L1.7 12.5L4.6 9.6L2.1 7.1L3.2 6L5 6.5L7.9 3.6L7.4 2.6L8.8 1.2L9.8 2.2Z" stroke="currentColor" stroke-width="1.25" stroke-linejoin="round"/></svg>
+          <span class="hide-narrow" data-i18n="pin">Поверх</span>
+        </button>
+
+        <button class="icon-pill" id="btnSettings" data-i18n-title="styleTitle">
+          <svg viewBox="0 0 16 16" fill="none"><path d="M8 10.2A2.2 2.2 0 1 0 8 5.8a2.2 2.2 0 0 0 0 4.4Z" stroke="currentColor" stroke-width="1.3"/><path d="M13.2 8c0-.3 0-.6-.1-.9l1.3-1-.9-1.6-1.5.5c-.5-.4-1-.7-1.6-.9L10.1 2.5H8.2l-.3 1.6c-.6.2-1.1.5-1.6.9l-1.5-.5-.9 1.6 1.3 1c-.1.3-.1.6-.1.9s0 .6.1.9l-1.3 1 .9 1.6 1.5-.5c.5.4 1 .7 1.6.9l.3 1.6h1.9l.3-1.6c.6-.2 1.1-.5 1.6-.9l1.5.5.9-1.6-1.3-1c.1-.3.1-.6.1-.9Z" stroke="currentColor" stroke-width="1.15" stroke-linejoin="round"/></svg>
+          <span class="hide-narrow" data-i18n="styleBtn">Стиль</span>
+        </button>
+
+        <button class="accent-pill" id="btnPureMode" data-i18n-title="pureTitle">
+          <svg viewBox="0 0 16 16" fill="none"><rect x="2.2" y="3" width="11.6" height="10" rx="2.2" stroke="currentColor" stroke-width="1.35"/><path d="M5.2 6.5H10.8M5.2 9.5H8.8" stroke="currentColor" stroke-width="1.35" stroke-linecap="round"/></svg>
+          <span>F2</span>
+        </button>
+
+        <div class="win-controls">
+          <button class="win-btn" id="btnMin" data-i18n-title="minimize">
+            <svg viewBox="0 0 12 12"><path d="M2 6h8" stroke="currentColor" stroke-width="1.3" stroke-linecap="round"/></svg>
+          </button>
+          <button class="win-btn" id="btnMax" data-i18n-title="maximize">
+            <svg viewBox="0 0 12 12"><rect x="2.3" y="2.3" width="7.4" height="7.4" rx="1.2" fill="none" stroke="currentColor" stroke-width="1.25"/></svg>
+          </button>
+          <button class="win-btn win-close" id="btnClose" data-i18n-title="close">
+            <svg viewBox="0 0 12 12"><path d="M2.5 2.5l7 7M9.5 2.5l-7 7" stroke="currentColor" stroke-width="1.35" stroke-linecap="round"/></svg>
+          </button>
+        </div>
+      </div>
+    </header>
+
+    <!-- Navigation & Chat Selector Bar (hidden in Pure Window Mode) -->
+    <section class="toolbar" id="toolbar">
+      <div class="segmented" role="tablist">
+        <button class="seg-btn active" data-view="thoughts" data-i18n="tabThoughts">Мысли</button>
+        <button class="seg-btn" data-view="logs"><span data-i18n="tabLogs">Логи</span> <span class="count-badge" id="logsBadge">0</span></button>
+        <button class="seg-btn" data-view="split" data-i18n="tabSplit">Сплит</button>
+      </div>
+
+      <div class="chat-select-wrap">
+        <select id="chatSelect" class="chat-select"></select>
+      </div>
+    </section>
+
+    <!-- Main Content Area -->
+    <main class="workspace" id="workspace" data-view="thoughts">
+      <!-- Thoughts Pane -->
+      <section class="pane thoughts-pane" id="thoughtsPane">
+        <div class="thoughts-scroll" id="thoughtsScroll">
+          <div class="thoughts-list" id="thoughtsList"></div>
+          <div class="empty-state" id="emptyState">
+            <div class="empty-orb"></div>
+            <h3 data-i18n="emptyTitle">Ожидание мыслей Antigravity</h3>
+            <p data-i18n="emptyDesc">Как только агент начнёт новый шаг размышлений, сводка появится здесь автоматически в реальном времени.</p>
+          </div>
+        </div>
+        <button class="scroll-bottom-btn hidden" id="scrollBottomBtn" data-i18n="scrollNew">↓ К новым</button>
+      </section>
+
+      <div class="split-divider" id="splitDivider"></div>
+
+      <!-- Logs Pane -->
+      <section class="pane logs-pane" id="logsPane">
+        <div class="logs-header">
+          <div class="log-filters">
+            <button class="filter-chip active" data-filter="ALL" data-i18n="filterAll">Все</button>
+            <button class="filter-chip" data-filter="THOUGHT" data-i18n="filterThought">Мысли</button>
+            <button class="filter-chip" data-filter="TOOL" data-i18n="filterTool">Инстр.</button>
+            <button class="filter-chip" data-filter="USER" data-i18n="filterUser">Запросы</button>
+            <button class="filter-chip" data-filter="ERROR" data-i18n="filterError">Ошибки</button>
+          </div>
+          <div class="log-actions">
+            <input type="text" id="logSearch" class="log-search" data-i18n-placeholder="logSearchPlaceholder" placeholder="Поиск..." />
+            <button class="mini-btn" id="btnOpenLogFile" data-i18n="logFile">Файл</button>
+            <button class="mini-btn" id="btnCopyLogs" data-i18n="copy">Копия</button>
+            <button class="mini-btn" id="btnClearLogs" data-i18n="clear">Очистить</button>
+          </div>
+        </div>
+        <div class="logs-scroll" id="logsScroll">
+          <div class="logs-list" id="logsList"></div>
+        </div>
+      </section>
+    </main>
+
+    <!-- Status Bar (hidden in Pure Window Mode) -->
+    <footer class="statusbar" id="statusbar">
+      <div class="status-left">
+        <span id="statCounts">0 · 0</span>
+        <span class="sep hide-narrow">·</span>
+        <span id="statTokens" class="hide-narrow">—</span>
+      </div>
+      <div class="status-right">
+        <button class="mini-toggle active" id="btnAutoScroll" data-i18n="autoScroll">Автоскролл</button>
+        <button class="mini-btn" id="btnCopyLast" data-i18n="copy">Копия</button>
+        <span class="hint-text hide-narrow" data-i18n="hintF2">F2 · без рамки</span>
+      </div>
+    </footer>
+  </div>
+
+  <!-- Settings Customization Overlay -->
+  <div class="settings-backdrop hidden" id="settingsBackdrop">
+    <aside class="settings-modal" id="settingsModal" role="dialog">
+      <div class="settings-head">
+        <div>
+          <h2 data-i18n="settingsTitle">Настройки оформления</h2>
+          <p data-i18n="settingsSubtitle">Все изменения применяются мгновенно</p>
+        </div>
+        <button class="win-btn" id="btnCloseSettings" data-i18n-title="close">
+          <svg viewBox="0 0 12 12"><path d="M2.5 2.5l7 7M9.5 2.5l-7 7" stroke="currentColor" stroke-width="1.35" stroke-linecap="round"/></svg>
+        </button>
+      </div>
+
+      <div class="settings-tabs">
+        <button class="stab active" data-stab="appearance" data-i18n="stabAppearance">Тема и язык</button>
+        <button class="stab" data-stab="cards" data-i18n="stabCards">Карточки</button>
+        <button class="stab" data-stab="typography" data-i18n="stabTypography">Текст</button>
+        <button class="stab" data-stab="window" data-i18n="stabWindow">Окно и F2</button>
+        <button class="stab" data-stab="advanced" data-i18n="stabAdvanced">Свой CSS</button>
+      </div>
+
+      <div class="settings-body">
+        <!-- Tab 1: Appearance & Language -->
+        <div class="stab-pane active" data-stab-pane="appearance">
+          <div class="s-group">
+            <div class="s-group-title" data-i18n="groupLanguage">Язык интерфейса</div>
+            <div class="s-row">
+              <label data-i18n="lblLanguage">Язык</label>
+              <select id="selLanguage" class="mini-select" style="min-width: 170px;"></select>
+            </div>
+          </div>
+
+          <div class="s-group">
+            <div class="s-group-title" data-i18n="groupTheme">Готовая тема</div>
+            <div class="theme-grid" id="themeGrid"></div>
+          </div>
+
+          <div class="s-group">
+            <div class="s-group-title" data-i18n="groupCustomColors">Свои цвета (необязательно)</div>
+            <div class="s-row">
+              <label data-i18n="lblAccent">Акцент</label>
+              <div class="color-controls">
+                <div class="swatches" id="accentSwatches"></div>
+                <input type="color" id="inpCustomAccent" class="color-picker" />
+                <button class="mini-btn" id="btnClearAccent" data-i18n="btnResetShort">Сброс</button>
+              </div>
+            </div>
+            <div class="s-row">
+              <label data-i18n="lblBg">Фон окна</label>
+              <div class="color-controls">
+                <input type="color" id="inpCustomBg" class="color-picker" />
+                <button class="mini-btn" id="btnClearBg" data-i18n="btnByTheme">По теме</button>
+              </div>
+            </div>
+            <div class="s-row">
+              <label data-i18n="lblText">Цвет текста</label>
+              <div class="color-controls">
+                <input type="color" id="inpCustomText" class="color-picker" />
+                <button class="mini-btn" id="btnClearText" data-i18n="btnByTheme">По теме</button>
+              </div>
+            </div>
+            <label class="switch-row">
+              <span data-i18n="optAmbientGlow">Мягкое фоновое свечение (градиент)</span>
+              <input type="checkbox" id="chkAmbientGlow" />
+            </label>
+            <label class="switch-row">
+              <span data-i18n="optAnimations">Плавные анимации карточек</span>
+              <input type="checkbox" id="chkAnimations" />
+            </label>
+          </div>
+        </div>
+
+        <!-- Tab 2: Cards & Feed -->
+        <div class="stab-pane" data-stab-pane="cards">
+          <div class="s-group">
+            <div class="s-group-title" data-i18n="groupCardStyle">Стиль блоков мыслей</div>
+            <div class="choice-pills" id="cardStyleChoices">
+              <button class="choice-pill" data-card-style="minimal" data-i18n="cardMinimal">Минимал</button>
+              <button class="choice-pill" data-card-style="glass" data-i18n="cardGlass">Стекло</button>
+              <button class="choice-pill" data-card-style="outlined" data-i18n="cardOutlined">Контур</button>
+              <button class="choice-pill" data-card-style="solid" data-i18n="cardSolid">Плотный</button>
+            </div>
+          </div>
+
+          <div class="s-group">
+            <div class="s-group-title" data-i18n="groupGeometry">Геометрия</div>
+            <div class="range-row">
+              <label><span data-i18n="lblCardRadius">Скругление карточек</span> <strong id="valCardRadius">10px</strong></label>
+              <input type="range" id="rngCardRadius" min="0" max="20" step="1" />
+            </div>
+            <div class="range-row">
+              <label><span data-i18n="lblCardGap">Отступ между мыслями</span> <strong id="valCardGap">10px</strong></label>
+              <input type="range" id="rngCardGap" min="2" max="24" step="1" />
+            </div>
+            <div class="range-row">
+              <label><span data-i18n="lblCardPadding">Отступ внутри карточки</span> <strong id="valCardPadding">12px</strong></label>
+              <input type="range" id="rngCardPadding" min="4" max="22" step="1" />
+            </div>
+            <div class="range-row">
+              <label><span data-i18n="lblContentPadding">Поля по краям ленты</span> <strong id="valContentPadding">16px</strong></label>
+              <input type="range" id="rngContentPadding" min="6" max="32" step="1" />
+            </div>
+          </div>
+
+          <div class="s-group">
+            <div class="s-group-title" data-i18n="groupFeedElements">Элементы в ленте</div>
+            <label class="switch-row"><span data-i18n="optShowTime">Время шага</span><input type="checkbox" id="chkShowTime" /></label>
+            <label class="switch-row"><span data-i18n="optShowStep">Номер шага (#)</span><input type="checkbox" id="chkShowStep" /></label>
+            <label class="switch-row"><span data-i18n="optShowModel">Название модели</span><input type="checkbox" id="chkShowModel" /></label>
+            <label class="switch-row"><span data-i18n="optShowTokens">Счётчик токенов</span><input type="checkbox" id="chkShowTokens" /></label>
+            <label class="switch-row"><span data-i18n="optShowTools">Бейджи инструментов</span><input type="checkbox" id="chkShowTools" /></label>
+            <label class="switch-row"><span data-i18n="optShowUsers">Разделители ваших запросов</span><input type="checkbox" id="chkShowUsers" /></label>
+            <label class="switch-row"><span data-i18n="optHighlightLatest">Выделять последнюю мысль</span><input type="checkbox" id="chkHighlightLatest" /></label>
+            <label class="switch-row"><span data-i18n="optNewestFirst">Новые мысли сверху</span><input type="checkbox" id="chkNewestFirst" /></label>
+          </div>
+        </div>
+
+        <!-- Tab 3: Typography -->
+        <div class="stab-pane" data-stab-pane="typography">
+          <div class="s-group">
+            <div class="s-group-title" data-i18n="groupFont">Шрифт</div>
+            <div class="choice-pills" id="fontFamilyChoices">
+              <button class="choice-pill" data-font="sans">Segoe UI</button>
+              <button class="choice-pill" data-font="system">Inter / Clean</button>
+              <button class="choice-pill" data-font="mono">Cascadia Code</button>
+              <button class="choice-pill" data-font="consolas">Consolas</button>
+              <button class="choice-pill" data-font="serif">Serif</button>
+            </div>
+          </div>
+
+          <div class="s-group">
+            <div class="s-group-title" data-i18n="groupReadability">Читаемость</div>
+            <div class="range-row">
+              <label><span data-i18n="lblFontSize">Размер шрифта</span> <strong id="valFontSize">14px</strong></label>
+              <input type="range" id="rngFontSize" min="10" max="24" step="1" />
+            </div>
+            <div class="range-row">
+              <label><span data-i18n="lblLineHeight">Межстрочный интервал</span> <strong id="valLineHeight">1.55</strong></label>
+              <input type="range" id="rngLineHeight" min="1.2" max="2.0" step="0.05" />
+            </div>
+          </div>
+        </div>
+
+        <!-- Tab 4: Window & Pure Mode -->
+        <div class="stab-pane" data-stab-pane="window">
+          <div class="s-group">
+            <div class="s-group-title" data-i18n="groupOpacityBehavior">Прозрачность и поведение</div>
+            <div class="range-row">
+              <label><span data-i18n="lblOpacityNormal">Прозрачность обычного окна</span> <strong id="valOpacity">98%</strong></label>
+              <input type="range" id="rngOpacity" min="35" max="100" step="1" />
+            </div>
+            <div class="range-row">
+              <label><span data-i18n="lblOpacityPure">Прозрачность в режиме «Без рамки»</span> <strong id="valPureOpacity">88%</strong></label>
+              <input type="range" id="rngPureOpacity" min="35" max="100" step="1" />
+            </div>
+            <label class="switch-row"><span data-i18n="optTopmost">Поверх всех окон</span><input type="checkbox" id="chkTopmost" /></label>
+            <label class="switch-row"><span data-i18n="optAutoFollow">Авто-выбор активного чата</span><input type="checkbox" id="chkAutoFollow" /></label>
+            <label class="switch-row"><span data-i18n="optAutoScroll">Автоскролл к новым мыслям</span><input type="checkbox" id="chkAutoScroll" /></label>
+            <label class="switch-row"><span data-i18n="optHideRetryErrors">Скрывать ошибки ретраев (attempt 1)</span><input type="checkbox" id="chkHideRetryErrors" /></label>
+          </div>
+
+          <div class="s-group">
+            <div class="s-group-title" data-i18n="groupPureMode">Режим чистого окна (F2)</div>
+            <label class="switch-row"><span data-i18n="optPureShowTime">Показывать время над мыслью</span><input type="checkbox" id="chkPureShowTime" /></label>
+            <label class="switch-row"><span data-i18n="optPureShowDividers">Тонкие линии между мыслями</span><input type="checkbox" id="chkPureShowDividers" /></label>
+            <label class="switch-row"><span data-i18n="optPureShowBorder">Тонкая рамка окна</span><input type="checkbox" id="chkPureShowBorder" /></label>
+            <div class="s-row" style="margin-top: 6px;">
+              <label data-i18n="lblPureMax">Сколько мыслей показывать</label>
+              <select id="selPureMax" class="mini-select">
+                <option value="0" data-i18n="pureMaxAll">Все</option>
+                <option value="1" data-i18n="pureMax1">Только 1 последнюю</option>
+                <option value="3" data-i18n="pureMax3">Последние 3</option>
+                <option value="5" data-i18n="pureMax5">Последние 5</option>
+                <option value="10" data-i18n="pureMax10">Последние 10</option>
+              </select>
+            </div>
+            <div class="s-row">
+              <label data-i18n="lblPollInterval">Частота обновления</label>
+              <select id="selPollInterval" class="mini-select">
+                <option value="200" data-i18n="pollFast">200 мс (быстро)</option>
+                <option value="350" data-i18n="pollBalanced">350 мс (баланс)</option>
+                <option value="700" data-i18n="pollSlow">700 мс</option>
+                <option value="1500" data-i18n="pollEco">1500 мс (эконом)</option>
+              </select>
+            </div>
+          </div>
+        </div>
+
+        <!-- Tab 5: Custom CSS & Reset -->
+        <div class="stab-pane" data-stab-pane="advanced">
+          <div class="s-group">
+            <div class="s-group-title" data-i18n="groupCustomCss">Свой CSS (полный контроль)</div>
+            <p class="s-hint"><span data-i18n="hintCustomCss">Например:</span> <code>.thought-body { letter-spacing: 0.02em; }</code></p>
+            <textarea id="txtCustomCss" class="css-editor" rows="7" placeholder="/* CSS... */"></textarea>
+            <div class="css-actions">
+              <button class="accent-pill" id="btnApplyCss" data-i18n="btnApplyCss">Применить CSS</button>
+              <button class="mini-btn" id="btnClearCss" data-i18n="clear">Очистить</button>
+            </div>
+          </div>
+
+          <div class="s-group">
+            <div class="s-group-title" data-i18n="groupReset">Сброс</div>
+            <button class="danger-btn" id="btnResetSettings" data-i18n="btnResetAll">Сбросить все настройки к стандартным</button>
+          </div>
+        </div>
+      </div>
+    </aside>
+  </div>
+
+  <!-- Sleek Custom Context Menu -->
+  <div class="context-menu hidden" id="contextMenu">
+    <button class="ctx-item" data-action="toggle-pure">
+      <span id="ctxPureLabel">Режим чистого окна</span>
+      <kbd>F2</kbd>
+    </button>
+    <button class="ctx-item" data-action="open-settings">
+      <span data-i18n="ctxSettings">Настройки оформления...</span>
+      <kbd>Ctrl+,</kbd>
+    </button>
+    <button class="ctx-item" data-action="toggle-pin">
+      <span data-i18n="ctxPin">Поверх всех окон</span>
+      <span class="ctx-check" id="ctxPinCheck">✓</span>
+    </button>
+    <div class="ctx-sep"></div>
+    <div class="ctx-label" data-i18n="ctxOpacity">Прозрачность</div>
+    <div class="ctx-opacity-row">
+      <button class="ctx-chip" data-opacity="1.0">100%</button>
+      <button class="ctx-chip" data-opacity="0.90">90%</button>
+      <button class="ctx-chip" data-opacity="0.78">78%</button>
+      <button class="ctx-chip" data-opacity="0.62">62%</button>
+    </div>
+    <div class="ctx-sep"></div>
+    <button class="ctx-item" data-action="font-up"><span data-i18n="ctxFontUp">Шрифт крупнее</span><kbd>Ctrl +</kbd></button>
+    <button class="ctx-item" data-action="font-down"><span data-i18n="ctxFontDown">Шрифт мельче</span><kbd>Ctrl -</kbd></button>
+    <button class="ctx-item" data-action="copy-last"><span data-i18n="ctxCopyLast">Копировать последнюю мысль</span></button>
+    <button class="ctx-item" data-action="open-log"><span data-i18n="ctxOpenLog">Открыть файл лога</span></button>
+    <div class="ctx-sep"></div>
+    <button class="ctx-item danger" data-action="close"><span data-i18n="close">Закрыть</span></button>
+  </div>
+
+  <div class="toast hidden" id="toast"></div>
+
+  <script src="i18n.js"></script>
+  <script src="app.js"></script>
+</body>
+</html>
