@@ -33,15 +33,28 @@ pip install -r requirements.txt
 
 ### Linux Notes
 
-On Debian/Ubuntu-based distributions (GTK backend):
-```bash
-sudo apt install python3-gi python3-gi-cairo gir1.2-gtk-3.0 gir1.2-webkit2-4.1
-pip install -r requirements.txt
-```
-Or using the Qt WebEngine backend instead:
-```bash
-pip install "pywebview[qt]"
-```
+Works on **any Linux distribution** (Ubuntu, Debian, Fedora, Arch, etc.):
+
+- **Fedora**:
+  ```bash
+  sudo dnf install python3-gobject gtk3 webkit2gtk4.1
+  pip install -r requirements.txt
+  ```
+- **Debian / Ubuntu**:
+  ```bash
+  sudo apt install python3-gi python3-gi-cairo gir1.2-gtk-3.0 gir1.2-webkit2-4.1
+  pip install -r requirements.txt
+  ```
+- **Arch Linux**:
+  ```bash
+  sudo pacman -S python-gobject gtk3 webkit2gtk-4.1
+  pip install -r requirements.txt
+  ```
+- **Or use Qt WebEngine on any distro** (no system GTK packages needed):
+  ```bash
+  pip install "pywebview[qt]"
+  ```
+
 For clipboard copy on Wayland/X11, install `wl-clipboard` or `xclip`.
 
 ## Usage
