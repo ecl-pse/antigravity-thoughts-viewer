@@ -1,6 +1,6 @@
 # Antigravity Thoughts Viewer
 
-A lightweight, customizable floating desktop overlay for Windows built with **Microsoft Edge WebView2** (`pywebview`) that streams Google Antigravity reasoning summaries (`PLANNER_RESPONSE.thinking`) and session logs in real time from local transcripts.
+A lightweight, customizable floating desktop overlay for **Windows, Linux, and macOS** built with `pywebview` (Edge WebView2 on Windows, WebKitGTK / QtWebEngine on Linux, WebKit on macOS) that streams Google Antigravity reasoning summaries (`PLANNER_RESPONSE.thinking`) and session logs in real time from local transcripts.
 
 > **Note:** Antigravity writes summarized reasoning (`thinking`) into `~/.gemini/antigravity/brain/<conversation-id>/.system_generated/logs/transcript_full.jsonl`. This viewer tails those local files live without modifying Antigravity itself.
 
@@ -9,7 +9,7 @@ A lightweight, customizable floating desktop overlay for Windows built with **Mi
 - **Real-Time Thoughts Stream**: Automatically discovers and follows the most recently active Antigravity conversation, or lets you pin any past session.
 - **Pure Frameless Window Mode (`F2`)**: Strips away the titlebar, tabs, buttons, scrollbars, and UI chrome, leaving only a clean draggable/resizable floating thoughts overlay.
 - **Rich Customization (`Ctrl+,` / Style button)**:
-  - **12 Languages**: Русский, English, Español, Português, Deutsch, Français, Українська, Polski, Türkçe, 中文 (简体), 日本語, 한국어.
+  - **12 Languages**: English, Русский, Español, Português, Deutsch, Français, Українська, Polski, Türkçe, 中文 (简体), 日本語, 한국어.
   - **7 Built-in Themes**: Antigravity Black, Obsidian Neon, Nord Frost, Velvet Night, Emerald Term, Amber Console, Clean Light — plus custom accent, background, and text color pickers.
   - **Card & Layout Controls**: Minimal / Glass / Outlined / Solid styles, corner radius, spacing, padding, newest-first order, toggleable metadata (timestamp, step `#`, model, tokens, tool badges, user prompt dividers).
   - **Typography**: System / Inter / Cascadia Code / Consolas / Serif fonts, font size, line height.
@@ -18,8 +18,10 @@ A lightweight, customizable floating desktop overlay for Windows built with **Mi
 
 ## Requirements
 
-- Windows 10 / 11 (with Microsoft Edge WebView2 Runtime — preinstalled on Windows 11)
-- Python 3.10+
+- **Python 3.10+**
+- **Windows 10 / 11**: Microsoft Edge WebView2 Runtime (preinstalled on Windows 11)
+- **Linux**: GTK + WebKit2GTK (`python3-gi gir1.2-webkit2-4.1` or `gir1.2-webkit2-4.0`) **or** Qt (`pip install pywebview[qt]`)
+- **macOS**: Built-in WebKit
 
 ## Installation
 
@@ -29,18 +31,29 @@ cd antigravity-thoughts-viewer
 pip install -r requirements.txt
 ```
 
+### Linux Notes
+
+On Debian/Ubuntu-based distributions (GTK backend):
+```bash
+sudo apt install python3-gi python3-gi-cairo gir1.2-gtk-3.0 gir1.2-webkit2-4.1
+pip install -r requirements.txt
+```
+Or using the Qt WebEngine backend instead:
+```bash
+pip install "pywebview[qt]"
+```
+For clipboard copy on Wayland/X11, install `wl-clipboard` or `xclip`.
+
 ## Usage
 
-- **Standard mode**:
+- **Windows**:
+  - Run `python app.py` or double-click `launch.bat` (`launch_minimal.bat` for Pure Mode)
+- **Linux / macOS**:
   ```bash
-  python app.py
+  chmod +x launch.sh
+  ./launch.sh          # Standard mode
+  ./launch.sh --minimal # Pure frameless window mode
   ```
-  Or double-click `launch.bat` (launches silently via `pythonw`).
-- **Start directly in Pure Window Mode (no UI chrome)**:
-  ```bash
-  python app.py --minimal
-  ```
-  Or double-click `launch_minimal.bat`.
 
 ### Shortcuts
 
@@ -57,17 +70,19 @@ pip install -r requirements.txt
 
 ```text
 antigravity-thoughts-viewer/
-├── app.py                 # WebView2 host & Python-JS API bridge
+├── app.py                 # Cross-platform pywebview host & Python-JS API bridge
 ├── transcript_watcher.py  # Conversation discovery & JSONL incremental parser
-├── win32_helpers.py       # DPI awareness, DWM styling, native drag/resize & opacity
+├── win32_helpers.py       # Windows HiDPI, DWM styling, native drag/resize & opacity
 ├── ui/
 │   ├── index.html         # App layout & settings modal
 │   ├── styles.css         # Themes, card variants, Pure Mode & responsive styles
 │   ├── i18n.js            # 12-language localization dictionary
 │   └── app.js             # Frontend state, live polling & customization engine
-├── launch.bat             # Silent launcher (standard mode)
-├── launch_minimal.bat     # Silent launcher (pure window mode)
-├── icon.ico               # Application icon
+├── launch.bat             # Windows silent launcher (standard mode)
+├── launch_minimal.bat     # Windows silent launcher (pure window mode)
+├── launch.sh              # Linux / macOS launcher
+├── icon.ico               # Windows icon
+├── icon.png               # Linux / macOS icon
 ├── requirements.txt       # Python dependencies
 ├── .gitignore
 └── LICENSE

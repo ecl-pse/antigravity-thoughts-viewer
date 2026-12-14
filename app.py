@@ -5,6 +5,8 @@ from __future__ import annotations
 import argparse
 import json
 import os
+import shutil
+import subprocess
 import sys
 import threading
 from dataclasses import asdict
@@ -28,6 +30,8 @@ UI_INDEX = APP_DIR / "ui" / "index.html"
 CONFIG_PATH = APP_DIR / "config.json"
 LOG_PATH = APP_DIR / "logs" / "viewer.log"
 ICON_PATH = APP_DIR / "icon.ico"
+ICON_PNG_PATH = APP_DIR / "icon.png"
+IS_WINDOWS = sys.platform == "win32"
 
 DEFAULT_SETTINGS: dict[str, Any] = {
     "language": "en",
@@ -120,7 +124,7 @@ class ViewerApi:
         self._cached_events: list[TranscriptEvent] = []
         self._sent_log_count = 0
 
-        self._logger.add("INFO", "Antigravity Thoughts Viewer (WebView2) запущен.")
+        self._logger.add("INFO", f"Antigravity Thoughts Viewer ({'WebView2' if IS_WINDOWS else sys.platform}) запущен.")
 
     def _load_settings(self) -> dict[str, Any]:
         merged = dict(DEFAULT_SETTINGS)
@@ -173,6 +177,8 @@ class ViewerApi:
             self._poll_locked()
             self._sent_log_count = len(self._logger.records)
             return {
+                "platform": sys.platform,
+                "native_drag": IS_WINDOWS,
                 "settings": dict(self._settings),
                 "events": [serialize_event(e) for e in self._cached_events],
                 "logs": [serialize_log(item) for item in self._logger.records],
@@ -210,8 +216,29 @@ class ViewerApi:
         self._save_settings()
 
     def start_drag(self, edge: str = "move") -> None:
-        if self._window is not None:
+        if self._window is not None and IS_WINDOWS:
             begin_native_drag_or_resize(self._window.native, edge)
+
+    def get_window_rect(self) -> dict[str, int]:
+        if self._window is None:
+            return {"x": 0, "y": 0, "width": 580, "height": 700}
+        return {
+            "x": int(self._window.x or 0),
+            "y": int(self._window.y or 0),
+            "width": int(self._window.width or 580),
+            "height": int(self._window.height or 700),
+        }
+
+    def move_window(self, x: int, y: int) -> None:
+        if self._window is not None:
+            self._window.move(int(x), int(y))
+
+    def resize_window(self, width: int, height: int, x: int | None = None, y: int | None = None) -> None:
+        if self._window is None:
+            return
+        if x is not None and y is not None:
+            self._window.move(int(x), int(y))
+        self._window.resize(max(300, int(width)), max(160, int(height)))
 
     def set_topmost(self, enabled: bool) -> None:
         with self._lock:
@@ -225,7 +252,19 @@ class ViewerApi:
         with self._lock:
             self._settings["opacity"] = clamped
         if self._window is not None:
-            set_form_opacity(self._window.native, clamped)
+            if IS_WINDOWS:
+                set_form_opacity(self._window.native, clamped)
+            else:
+                native = getattr(self._window, "native", None)
+                if native is not None:
+                    for method_name in ("set_opacity", "setWindowOpacity"):
+                        fn = getattr(native, method_name, None)
+                        if callable(fn):
+                            try:
+                                fn(clamped)
+                            except Exception:
+                                pass
+                            break
         self._save_settings()
 
     def minimize_window(self) -> None:
@@ -253,12 +292,28 @@ class ViewerApi:
             self._sent_log_count = 0
 
     def open_log_file(self) -> None:
-        if sys.platform == "win32" and LOG_PATH.exists():
+        if not LOG_PATH.exists():
+            return
+        if IS_WINDOWS:
             os.startfile(str(LOG_PATH))  # noqa: S606
+        elif sys.platform == "darwin":
+            subprocess.Popen(["open", str(LOG_PATH)])
+        else:
+            opener = shutil.which("xdg-open")
+            if opener:
+                subprocess.Popen([opener, str(LOG_PATH)])
 
     def copy_text(self, text: str) -> None:
-        if not text or sys.platform != "win32":
+        if not text:
             return
+        if sys.platform == "darwin" and shutil.which("pbcopy"):
+            subprocess.run(["pbcopy"], input=text.encode("utf-8"), check=False)
+            return
+        if not IS_WINDOWS:
+            for cmd in (["wl-copy"], ["xclip", "-selection", "clipboard"], ["xsel", "--clipboard", "--input"]):
+                if shutil.which(cmd[0]):
+                    subprocess.run(cmd, input=text.encode("utf-8"), check=False)
+                    return
         try:
             import tkinter as tk
 
@@ -277,10 +332,11 @@ class ViewerApi:
     def _on_window_shown(self) -> None:
         if self._window is None:
             return
-        hwnd = get_form_hwnd(self._window.native)
-        style_hwnd(hwnd, dark_mode=True, round_corners=True, border_hex="#26272B")
+        if IS_WINDOWS:
+            hwnd = get_form_hwnd(self._window.native)
+            style_hwnd(hwnd, dark_mode=True, round_corners=True, border_hex="#26272B")
         op_key = "pure_opacity" if self._settings.get("pure_mode") else "opacity"
-        set_form_opacity(self._window.native, float(self._settings.get(op_key, 0.96)))
+        self.set_opacity(float(self._settings.get(op_key, 0.96)))
 
     def _on_window_closing(self) -> None:
         self._save_settings()
@@ -324,10 +380,11 @@ def main() -> None:
     window.events.shown += api._on_window_shown
     window.events.closing += api._on_window_closing
 
+    icon_file = ICON_PATH if IS_WINDOWS else ICON_PNG_PATH
     webview.start(
-        gui="edgechromium",
+        gui="edgechromium" if IS_WINDOWS else None,
         debug=args.debug,
-        icon=str(ICON_PATH) if ICON_PATH.exists() else None,
+        icon=str(icon_file) if icon_file.exists() else None,
     )
 
 

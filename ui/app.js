@@ -162,6 +162,7 @@
 
   const state = {
     cfg: { ...DEFAULTS },
+    nativeDrag: true,
     logFilter: "ALL",
     logQuery: "",
     events: [],
@@ -922,7 +923,51 @@
     });
   }
 
-  // ---------------- Native Drag & Resize ----------------
+  // ---------------- Native & Cross-Platform Drag & Resize ----------------
+  let fallbackAction = null;
+
+  async function beginFallbackAction(mode, sx, sy) {
+    if (!api) return;
+    const rect = await api.get_window_rect();
+    fallbackAction = { mode, sx, sy, rect, raf: false };
+  }
+
+  function updateFallbackAction(e) {
+    if (!fallbackAction || !api) return;
+    if ((e.buttons & 1) === 0) {
+      fallbackAction = null;
+      return;
+    }
+    const dx = e.screenX - fallbackAction.sx;
+    const dy = e.screenY - fallbackAction.sy;
+    const { mode, rect } = fallbackAction;
+    if (fallbackAction.raf) return;
+    fallbackAction.raf = true;
+    requestAnimationFrame(() => {
+      if (!fallbackAction) return;
+      fallbackAction.raf = false;
+      if (mode === "move") {
+        api.move_window(rect.x + dx, rect.y + dy);
+        return;
+      }
+      let nx = rect.x;
+      let ny = rect.y;
+      let nw = rect.width;
+      let nh = rect.height;
+      if (mode.includes("right")) nw = Math.max(300, rect.width + dx);
+      if (mode.includes("bottom")) nh = Math.max(160, rect.height + dy);
+      if (mode.includes("left")) {
+        nw = Math.max(300, rect.width - dx);
+        nx = rect.x + (rect.width - nw);
+      }
+      if (mode.includes("top")) {
+        nh = Math.max(160, rect.height - dy);
+        ny = rect.y + (rect.height - nh);
+      }
+      api.resize_window(nw, nh, nx, ny);
+    });
+  }
+
   function attachThresholdDrag(el, { onDoubleClick } = {}) {
     let down = false;
     let sx = 0;
@@ -938,7 +983,9 @@
       if ((e.buttons & 1) === 0) { down = false; return; }
       if (Math.hypot(e.screenX - sx, e.screenY - sy) >= 4) {
         down = false;
-        if (api) api.start_drag("move");
+        if (!api) return;
+        if (state.nativeDrag) api.start_drag("move");
+        else beginFallbackAction("move", sx, sy);
       }
     });
     window.addEventListener("mouseup", () => { down = false; });
@@ -950,11 +997,15 @@
   }
 
   function setupWindowInteractions() {
+    window.addEventListener("mousemove", updateFallbackAction);
+    window.addEventListener("mouseup", () => { fallbackAction = null; });
+
     document.querySelectorAll(".resize-edge").forEach((edgeEl) => {
       edgeEl.addEventListener("mousedown", (e) => {
         if (e.button !== 0 || !api) return;
         e.preventDefault();
-        api.start_drag(edgeEl.dataset.edge);
+        if (state.nativeDrag) api.start_drag(edgeEl.dataset.edge);
+        else beginFallbackAction(edgeEl.dataset.edge, e.screenX, e.screenY);
       });
     });
 
@@ -976,7 +1027,9 @@
       if ((e.buttons & 1) === 0) { pureDown = false; return; }
       if (Math.hypot(e.screenX - px, e.screenY - py) >= 4) {
         pureDown = false;
-        if (api) api.start_drag("move");
+        if (!api) return;
+        if (state.nativeDrag) api.start_drag("move");
+        else beginFallbackAction("move", px, py);
       }
     });
     window.addEventListener("mouseup", () => { pureDown = false; });
@@ -1184,6 +1237,7 @@
   async function initApp() {
     api = window.pywebview.api;
     const init = await api.get_initial_state();
+    state.nativeDrag = init.native_drag !== false;
     state.cfg = { ...DEFAULTS, ...(init.settings || {}) };
     state.events = init.events || [];
     state.logs = init.logs || [];
